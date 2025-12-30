@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Gestos Edge Impulse</title>
+<style>
+body { font-family: Arial; text-align: center; }
+.box { font-size: 20px; margin: 10px; padding: 10px; border: 1px solid #333; }
+</style>
+</head>
+<body>
+
+<h1>Gestos en Tiempo Real</h1>
+
+<button onclick="connectBLE()">Conectar Bluetooth</button>
+
+<div class="box">gestos_1: <span id="g1">0.000</span></div>
+<div class="box">gestos_2: <span id="g2">0.000</span></div>
+
+<script>
+let dataChar;
+
+const SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const CHAR_UUID    = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+
+async function connectBLE() {
+  const device = await navigator.bluetooth.requestDevice({
+    filters: [{ name: 'ESP32_GESTOS' }],
+    optionalServices: [SERVICE_UUID]
+  });
+
+  const server = await device.gatt.connect();
+  const service = await server.getPrimaryService(SERVICE_UUID);
+  dataChar = await service.getCharacteristic(CHAR_UUID);
+
+  dataChar.startNotifications();
+  dataChar.addEventListener('characteristicvaluechanged', handleData);
+
+  alert("Bluetooth conectado");
+}
+
+function handleData(event) {
+  const text = new TextDecoder().decode(event.target.value);
+  const parts = text.split(":");
+
+  if (parts[0] === "gestos_1") {
+    document.getElementById("g1").innerText = parts[1];
+  }
+  if (parts[0] === "gestos_2") {
+    document.getElementById("g2").innerText = parts[1];
+  }
+}
+</script>
+
+</body>
+</html>
